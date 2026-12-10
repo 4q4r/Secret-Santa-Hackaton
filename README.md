@@ -87,6 +87,8 @@ Fastapi branch (unmerged)
 ├── classes/                       Pydantic models, JWT settings
 ├── functions/                     db.py, logger.py, suggest_gift.py
 ├── Docker-compose.yaml            Postgres service with default credentials
+├── requirements.txt               101 B, seven pins from 2020
+├── test/                          static HTML/CSS page, not a test suite
 ├── __pycache__/                   committed bytecode
 └── front/                         duplicate of the landing tree
 
@@ -114,13 +116,14 @@ The schema holds a `users` table (email, password, name, gift preferences, budge
 
 ## 🚀 Running It
 
-Nothing on `main` is runnable. The service has to come from the `Fastapi` branch, and that branch commits no dependency manifest — no `requirements.txt`, no `pyproject.toml`, no lockfile. Its imports name the stack: `fastapi`, `fastapi-jwt-auth`, `pydantic`, `psycopg2`, `httpx` and `loguru`.
+Nothing on `main` is runnable. The service has to come from the `Fastapi` branch, which ships a `requirements.txt` with hard pins from 2020: `fastapi==0.61.2`, `fastapi_jwt_auth==0.5.0`, `pydantic==1.7.2`, `uvicorn==0.11.8`, `httpx==0.16.1`, plus unpinned `psycopg2` and `loguru`. Those releases predate current Python versions, so expect to resolve compatible wheels by hand.
 
 ```bash
 git clone --branch Fastapi https://github.com/4q4r/Secret-Santa-Hackaton.git
 cd Secret-Santa-Hackaton
-docker compose up -d database      # Postgres 5432, credentials postgres/postgres
-uvicorn main:app --reload          # after installing the imports above
+pip install -r requirements.txt     # 2020-era pins
+docker compose up -d database       # Postgres 5432, credentials postgres/postgres
+uvicorn main:app --reload           # imports the app and creates its tables
 ```
 
 The database tables are created by the application at import time, so the first start expects a reachable PostgreSQL instance. This runbook was assembled from the committed files and was not executed against the branch.
@@ -150,7 +153,7 @@ These are present in the repository's history and branches. They are documented 
 | Gift suggestion | Written as a single external API call; passes the raw query result instead of a string |
 | Landing page | Merged, then deleted from `main`; only reachable through history and branches |
 | Login/signup screen | Static template, never wired to the API |
-| Tests, CI, packaging | Absent |
+| Tests and CI | Absent; `test/` holds a static page, not a suite |
 
 ## 🧾 Merge History
 
@@ -159,9 +162,9 @@ Eleven commits, all between 2023-12-19 and 2023-12-23. The landing page entered 
 ## ⚠️ Gaps
 
 - **No code on the default branch.** A visitor sees a badge-only README; the implementation is two clicks away in branches that nobody merged.
-- **No dependency manifest anywhere.** The installed versions of FastAPI, psycopg2 and the JWT library are unknown.
+- **2020-era pins.** `fastapi==0.61.2`, `pydantic==1.7.2`, `uvicorn==0.11.8`, `httpx==0.16.1`, with no lockfile; these predate current Python versions and are unlikely to install cleanly today.
 - **No license.** The login template carries its own third-party `license.txt`; the project itself has none.
-- **No tests, no CI, no container image for the service.** Compose starts PostgreSQL only.
+- **No tests, no CI, no service image.** Compose starts PostgreSQL only, and `test/` is a static page.
 - **Type mismatch in the suggestion path.** `/suggest` passes a list of rows to a function that expects a preference string, so the external call receives the wrong shape.
 - **Duplicate assets.** The landing tree is committed twice, once on `main`'s history and once on the FastAPI branch, which is where most of the 31,601 KB comes from.
 
